@@ -7,7 +7,18 @@ import { PredatorPose } from './predator-pose.js';
 import { GoalVisual } from './goal-visual.js';
 
 const TRAIL_LENGTH = 12;
+const FOG_DENSITY = 0.004;
+const TRAIL_FADES = Array.from(
+  { length: TRAIL_LENGTH },
+  (_, age) => (1 - age / (TRAIL_LENGTH - 1)) ** 1.8,
+);
 const UP = new THREE.Vector3(0, 1, 0);
+const NATURAL_FLOCK_COLORS = ['#76f1ea', '#91aaff', '#b6a1ff', '#ff94b6', '#f9ca7b'].map(
+  (color) => new THREE.Color(color),
+);
+const OBSTACLE_EDGE = '#aeb8ee';
+const OBSTACLE_EMISSION = '#28254a';
+const PREDATOR_COLOR = '#ff809a';
 
 function releaseAll(actions) {
   let failed = false;
@@ -54,12 +65,12 @@ function obstacleLabel(number) {
   canvas.width = 128;
   canvas.height = 48;
   const context = canvas.getContext('2d');
-  context.fillStyle = 'rgba(8, 22, 25, 0.9)';
+  context.fillStyle = 'rgba(14, 15, 35, 0.92)';
   context.fillRect(0, 0, 128, 48);
-  context.strokeStyle = '#bda57d';
+  context.strokeStyle = '#8e83bb';
   context.strokeRect(1, 1, 126, 46);
   context.font = '22px Consolas, monospace';
-  context.fillStyle = '#e5d4aa';
+  context.fillStyle = '#ece1ff';
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.fillText(`OBS ${String(number).padStart(2, '0')}`, 64, 25);
@@ -82,13 +93,13 @@ export class BoidScene {
     this.disposed = false;
     try {
       this.scene = new THREE.Scene();
-      this.scene.background = new THREE.Color('#071315');
-      this.scene.fog = new THREE.FogExp2('#071315', 0.0065);
+      this.scene.fog = new THREE.FogExp2('#11142d', FOG_DENSITY);
       this.camera = new THREE.PerspectiveCamera(43, 1, 0.1, 400);
       this.camera.position.set(69, 48, 75);
       this.renderer = createRenderer({
         antialias: true,
-        alpha: false,
+        // 배경 광원은 CSS가 그리며 WebGL은 군집과 공간 가이드를 합성합니다.
+        alpha: true,
         powerPreference: 'high-performance',
       });
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
@@ -132,8 +143,8 @@ export class BoidScene {
       this.color = new THREE.Color();
       this.palette = { speed: [], density: [] };
       for (const [mode, stops] of Object.entries({
-        speed: ['#5b92b5', '#93eacb', '#f3c97d'],
-        density: ['#477e96', '#a3e2c3', '#f69b84'],
+        speed: ['#7388ff', '#76f1ea', '#f9ca7b'],
+        density: ['#659cfd', '#b6a1ff', '#ff94b6'],
       })) {
         const colors = stops.map((value) => new THREE.Color(value));
         for (let i = 0; i < 128; i++) {
@@ -162,26 +173,26 @@ export class BoidScene {
   }
 
   createEnvironment() {
-    this.scene.add(new THREE.HemisphereLight('#baf6ed', '#17252d', 2.3));
-    const key = new THREE.DirectionalLight('#ccfff3', 3);
+    this.scene.add(new THREE.HemisphereLight('#e6f0ff', '#322854', 2.1));
+    const key = new THREE.DirectionalLight('#f2ecff', 2.8);
     key.position.set(15, 35, 20);
     this.scene.add(key);
-    const rim = new THREE.DirectionalLight('#397eb5', 2);
+    const rim = new THREE.DirectionalLight('#8b8bff', 2.3);
     rim.position.set(-20, 5, -30);
     this.scene.add(rim);
     this.environment = new THREE.Group();
     this.scene.add(this.environment);
-    const grid = new THREE.GridHelper(80, 32, '#214b47', '#163331');
+    const grid = new THREE.GridHelper(80, 32, '#938be2', '#5b68a6');
     grid.position.y = -25.3;
     grid.material.transparent = true;
-    grid.material.opacity = 0.45;
+    grid.material.opacity = 0.32;
     this.environment.add(grid);
     const box = new THREE.BoxGeometry(50, 50, 50);
     const edges = new THREE.EdgesGeometry(box);
     box.dispose();
     const bounds = new THREE.LineSegments(
       edges,
-      new THREE.LineBasicMaterial({ color: '#4c978b', transparent: true, opacity: 0.17 }),
+      new THREE.LineBasicMaterial({ color: '#8d95ed', transparent: true, opacity: 0.24 }),
     );
     this.environment.add(bounds);
     for (const radius of [12.5, 25, 36]) {
@@ -197,7 +208,7 @@ export class BoidScene {
       this.environment.add(
         new THREE.Line(
           new THREE.BufferGeometry().setFromPoints(points),
-          new THREE.LineBasicMaterial({ color: '#4ba692', transparent: true, opacity: 0.15 }),
+          new THREE.LineBasicMaterial({ color: '#928af1', transparent: true, opacity: 0.22 }),
         ),
       );
     }
@@ -231,7 +242,7 @@ export class BoidScene {
     this.environment.add(
       new THREE.LineSegments(
         cornerGeometry,
-        new THREE.LineBasicMaterial({ color: '#78b8a9', transparent: true, opacity: 0.5 }),
+        new THREE.LineBasicMaterial({ color: '#a9baff', transparent: true, opacity: 0.62 }),
       ),
     );
     const random = seededRandom(17),
@@ -243,10 +254,10 @@ export class BoidScene {
       new THREE.Points(
         starGeometry,
         new THREE.PointsMaterial({
-          color: '#60938b',
-          size: 0.13,
+          color: '#aaaef5',
+          size: 0.17,
           transparent: true,
-          opacity: 0.6,
+          opacity: 0.56,
           depthWrite: false,
         }),
       ),
@@ -258,36 +269,36 @@ export class BoidScene {
       createWingGeometry(),
       new THREE.MeshStandardMaterial({
         color: '#ffffff',
-        roughness: 0.42,
-        metalness: 0.32,
-        emissive: '#2ba88b',
-        emissiveIntensity: 0.45,
+        roughness: 0.45,
+        metalness: 0.18,
+        emissive: '#53537b',
+        emissiveIntensity: 0.55,
         side: THREE.DoubleSide,
       }),
       MAX_BOIDS,
     );
     this.flock.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.flock.frustumCulled = false;
-    const color = new THREE.Color();
     for (let i = 0; i < MAX_BOIDS; i++) {
-      color.setHSL(0.39 + ((i % 17) / 17) * 0.13, 0.5, 0.53 + (i % 5) * 0.06);
-      this.flock.setColorAt(i, color);
+      this.flock.setColorAt(i, NATURAL_FLOCK_COLORS[i % NATURAL_FLOCK_COLORS.length]);
     }
     this.flock.instanceColor.needsUpdate = true;
     this.scene.add(this.flock);
     const trailGeometry = new THREE.BufferGeometry();
     this.trailVertices = new Float32Array(MAX_BOIDS * (TRAIL_LENGTH - 1) * 6);
     const colors = new Float32Array(this.trailVertices.length);
-    for (let i = 0; i < MAX_BOIDS; i++)
+    for (let i = 0; i < MAX_BOIDS; i++) {
+      const color = NATURAL_FLOCK_COLORS[i % NATURAL_FLOCK_COLORS.length];
       for (let segment = 0; segment < TRAIL_LENGTH - 1; segment++) {
-        const fade = (1 - segment / (TRAIL_LENGTH - 1)) ** 1.8;
-        const offset = (i * (TRAIL_LENGTH - 1) + segment) * 6;
         for (let end = 0; end < 2; end++) {
-          colors[offset + end * 3] = 0.12 * fade;
-          colors[offset + end * 3 + 1] = 0.58 * fade;
-          colors[offset + end * 3 + 2] = 0.42 * fade;
+          const fade = TRAIL_FADES[segment + end];
+          const offset = (i * (TRAIL_LENGTH - 1) + segment) * 6 + end * 3;
+          colors[offset] = color.r * fade;
+          colors[offset + 1] = color.g * fade;
+          colors[offset + 2] = color.b * fade;
         }
       }
+    }
     trailGeometry.setAttribute(
       'position',
       new THREE.BufferAttribute(this.trailVertices, 3).setUsage(THREE.DynamicDrawUsage),
@@ -298,7 +309,7 @@ export class BoidScene {
       new THREE.LineBasicMaterial({
         vertexColors: true,
         transparent: true,
-        opacity: 0.42,
+        opacity: 0.46,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }),
@@ -315,10 +326,10 @@ export class BoidScene {
       glowGeometry,
       new THREE.PointsMaterial({
         map: this.texture,
-        color: '#57ffcf',
+        color: '#9eacff',
         size: 2.8,
         transparent: true,
-        opacity: 0.16,
+        opacity: 0.26,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }),
@@ -359,10 +370,10 @@ export class BoidScene {
         const body = new THREE.Mesh(
           geometry,
           new THREE.MeshStandardMaterial({
-            color: box ? '#787060' : '#506d78',
+            color: box ? '#655687' : '#46597a',
             roughness: 0.57,
             metalness: 0.25,
-            emissive: '#173942',
+            emissive: OBSTACLE_EMISSION,
             emissiveIntensity: 0.3,
             flatShading: true,
           }),
@@ -370,11 +381,11 @@ export class BoidScene {
         body.userData.obstacleId = obstacle.id;
         const wire = new THREE.LineSegments(
           new THREE.EdgesGeometry(geometry),
-          new THREE.LineBasicMaterial({ color: '#b4d5d0', transparent: true, opacity: 0.44 }),
+          new THREE.LineBasicMaterial({ color: OBSTACLE_EDGE, transparent: true, opacity: 0.44 }),
         );
         group.add(body, wire);
         const haloMaterial = new THREE.LineBasicMaterial({
-          color: '#e4ba79',
+          color: '#f9ca7b',
           transparent: true,
           opacity: 0.7,
         });
@@ -430,8 +441,8 @@ export class BoidScene {
   highlightObstacle() {
     for (const [id, group] of this.obstacleMeshes) {
       const selected = id === this.selectedObstacleId;
-      group.children[0].material.emissive.set(selected ? '#896022' : '#173942');
-      group.children[1].material.color.set(selected ? '#ffe0a1' : '#b4d5d0');
+      group.children[0].material.emissive.set(selected ? '#946246' : OBSTACLE_EMISSION);
+      group.children[1].material.color.set(selected ? '#f9ca7b' : OBSTACLE_EDGE);
       group.children[1].material.opacity = selected ? 0.85 : 0.44;
     }
   }
@@ -444,8 +455,8 @@ export class BoidScene {
     this.predator = new THREE.Mesh(
       createWingGeometry(),
       new THREE.MeshStandardMaterial({
-        color: '#ff897f',
-        emissive: '#d74b3e',
+        color: PREDATOR_COLOR,
+        emissive: '#d84a68',
         emissiveIntensity: 0.8,
         roughness: 0.4,
         side: THREE.DoubleSide,
@@ -457,7 +468,7 @@ export class BoidScene {
     this.predatorRange = new THREE.LineSegments(
       new THREE.WireframeGeometry(dangerSphere),
       new THREE.LineBasicMaterial({
-        color: '#ff8c7a',
+        color: PREDATOR_COLOR,
         transparent: true,
         opacity: 0.12,
         depthWrite: false,
@@ -610,7 +621,7 @@ export class BoidScene {
     this.controls.target0.set(0, -2 * scale, 0);
     this.camera.far = 400 * scale;
     this.camera.updateProjectionMatrix();
-    this.scene.fog.density = 0.0065 / scale;
+    this.scene.fog.density = FOG_DENSITY / scale;
     this.viewScale = scale;
     this.lastBoundsRevision = simulation.boundsRevision;
     this.needsRender = true;
@@ -630,7 +641,7 @@ export class BoidScene {
       return;
     for (let i = 0; i < simulation.count; i++) {
       if (mode === 'natural')
-        this.color.setHSL(0.39 + ((i % 17) / 17) * 0.13, 0.5, 0.53 + (i % 5) * 0.06);
+        this.color.copy(NATURAL_FLOCK_COLORS[i % NATURAL_FLOCK_COLORS.length]);
       else {
         const p = i * 3;
         const ratio =

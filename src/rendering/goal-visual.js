@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { GOAL_PERIOD, sampleGoalPath } from '../simulation/goal-path.js';
 
+const GOAL_COLOR = '#f9ca7b';
+
 /** Scene owns/disposes these GPU resources. Updates only read simulation state. */
 export class GoalVisual {
   constructor(texture) {
@@ -12,7 +14,7 @@ export class GoalVisual {
       new THREE.OctahedronGeometry(0.95),
       new THREE.MeshStandardMaterial({
         color: '#ffe0a1',
-        emissive: '#f6ba53',
+        emissive: GOAL_COLOR,
         emissiveIntensity: 2,
         metalness: 0.2,
         roughness: 0.3,
@@ -20,13 +22,13 @@ export class GoalVisual {
     );
     this.ring = new THREE.Mesh(
       new THREE.TorusGeometry(2, 0.025, 6, 72),
-      new THREE.MeshBasicMaterial({ color: '#e8c788', transparent: true, opacity: 0.6 }),
+      new THREE.MeshBasicMaterial({ color: GOAL_COLOR, transparent: true, opacity: 0.7 }),
     );
     this.ring.rotation.x = Math.PI / 2;
     const aura = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: texture,
-        color: '#ffcf75',
+        color: GOAL_COLOR,
         transparent: true,
         opacity: 0.7,
         blending: THREE.AdditiveBlending,
@@ -38,7 +40,7 @@ export class GoalVisual {
       new THREE.Vector3(0, 1, 0),
       new THREE.Vector3(),
       2.8,
-      '#ffe0a1',
+      GOAL_COLOR,
       0.65,
       0.4,
     );
@@ -53,9 +55,9 @@ export class GoalVisual {
     this.path = new THREE.Line(
       geometry,
       new THREE.LineDashedMaterial({
-        color: '#d7bd83',
+        color: GOAL_COLOR,
         transparent: true,
-        opacity: 0.32,
+        opacity: 0.42,
         dashSize: 0.6,
         gapSize: 0.6,
         depthWrite: false,

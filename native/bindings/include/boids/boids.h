@@ -82,7 +82,7 @@ enum class ECoreBuffer : int
 };
 
 // Config: booleans are exactly 0/1; boundary=0 hard/1 soft/2 hybrid;
-// search=0 grid/1 kd-tree. Count is an integer 1..Capacity, obstacle count
+// search=0 grid/1 kd-tree/2 all-pairs. Count is an integer 1..Capacity, obstacle count
 // is 0..MaxObstacles. Half extents/cell size are positive and finite, and
 // ceil(2*HalfX/CellSize)*ceil(2*HalfY/CellSize)*ceil(2*HalfZ/CellSize)<=8000.
 // Other settings follow src/config.js SETTING_RANGES (FOV is degrees).
@@ -101,7 +101,7 @@ enum class ECoreBuffer : int
 // 이 raw ABI는 검증을 반복하지 않는 trusted boundary입니다. NaN, 범위 초과,
 // 잘못된 활성 개수/index/dt와 직접 배열 변조는 계약 위반입니다. 사용자 입력은
 // BoidSimulation이 의미/범위, BoidsCoreBridge가 저장소 배치를 검증한 후 호출합니다.
-// 모든 버퍼의 주소와 Wasm memory.buffer는 인스턴스 수명 동안 고정됩니다.
+// 각 버퍼의 실제 저장소 주소와 Wasm memory.buffer는 인스턴스 수명 동안 고정됩니다.
 // 내용은 호출마다 변경되며 대여 뷰를 보관해도 다음 step의 이전 상태는 보존되지 않습니다.
 // JS dispose는 인스턴스 참조를 놓습니다. 이미 대여한 TypedArray는 메모리를 계속 보유할
 // 수 있으므로 GC 전 즉시 해제를 약속하지 않으며, 종료 후 사용은 지원하지 않습니다.

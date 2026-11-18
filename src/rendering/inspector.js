@@ -17,16 +17,16 @@ export class BoidInspector {
     this.radius = new THREE.LineSegments(
       wire,
       new THREE.LineBasicMaterial({
-        color: '#81c9e0',
+        color: '#8ab9ff',
         transparent: true,
-        opacity: 0.1,
+        opacity: 0.12,
         depthWrite: false,
       }),
     );
     this.marker = new THREE.Mesh(
       new THREE.SphereGeometry(1.25, 12, 8),
       new THREE.MeshBasicMaterial({
-        color: '#fff2b8',
+        color: '#ffe4b7',
         wireframe: true,
         transparent: true,
         opacity: 0.8,
@@ -37,7 +37,7 @@ export class BoidInspector {
     this.fov = new THREE.LineSegments(
       new THREE.BufferGeometry(),
       new THREE.LineBasicMaterial({
-        color: '#d9c080',
+        color: '#f9ca7b',
         transparent: true,
         opacity: 0.45,
         depthWrite: false,
@@ -56,9 +56,9 @@ export class BoidInspector {
     this.links = new THREE.LineSegments(
       linksGeometry,
       new THREE.LineBasicMaterial({
-        color: '#a7dabe',
+        color: '#b1a5ee',
         transparent: true,
-        opacity: 0.3,
+        opacity: 0.35,
         depthWrite: false,
       }),
     );
@@ -66,10 +66,10 @@ export class BoidInspector {
     this.group.add(this.links);
     this.arrows = {};
     for (const [key, color] of Object.entries({
-      cohesion: '#7eddb7',
-      alignment: '#eacb7d',
-      separation: '#f4938c',
-      velocity: '#8bbefa',
+      cohesion: '#76f1ea',
+      alignment: '#b6a1ff',
+      separation: '#ff94b6',
+      velocity: '#8ab9ff',
     })) {
       const arrow = new THREE.ArrowHelper(UP, this.origin, 1, color, 0.5, 0.28);
       arrow.line.material.depthTest = false;

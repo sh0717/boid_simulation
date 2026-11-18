@@ -272,10 +272,9 @@ private:
 	// 이웃 수집과 군집 규칙 계산
 	/**
 	 * 이웃 누적 결과로 응집·정렬·분리 힘을 계산하고 군집 합력과 검사·이웃 수를 반환합니다.
-	 * @param bWriteInspection true이면 선택 개체의 이웃 인덱스와 규칙별 힘을 진단 버퍼에 기록합니다.
 	 * @note 목표·포식자·장애물·경계 힘은 포함하지 않습니다. 공통 후보 버퍼를 사용하므로 동시 호출하지 않습니다.
 	 */
-	FFlockingResult EvaluateFlocking(const FFlockContext& Context, const FNeighborhoodQuery& Query, int BirdIndex, bool bWriteInspection = false);
+	FFlockingResult EvaluateFlocking(const FFlockContext& Context, const FNeighborhoodQuery& Query, int BirdIndex);
 
 	/**
 	 * 탐색 후보에서 자신을 제외하고 거리 조건을 검사하여 군집 규칙의 입력을 누적합니다.

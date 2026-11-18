@@ -93,6 +93,8 @@ export async function checkGoalControls(page, artifacts, mobile = false) {
     await page.waitForTimeout(650);
     assert.deepEqual(await snapshot(), paused);
   }
+  // Showing the predator for the screenshot can upload additional geometry.
+  assert.equal(await page.locator('#viewport').getAttribute('data-geometries'), geometries);
   await page.locator('#predator').check();
   await page.locator('#goal-settings').scrollIntoViewIfNeeded();
   assert.equal(
@@ -103,7 +105,6 @@ export async function checkGoalControls(page, artifacts, mobile = false) {
     path: path.join(artifacts, mobile ? 'goal-mobile.png' : 'goal-desktop.png'),
     fullPage: mobile,
   });
-  assert.equal(await page.locator('#viewport').getAttribute('data-geometries'), geometries);
   await page.locator('#restore').click();
   await waitGoal(
     () =>

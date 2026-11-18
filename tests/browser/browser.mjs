@@ -9,6 +9,7 @@ import { checkPredatorControls } from './predator-controls.mjs';
 import { checkGoalControls } from './goal-controls.mjs';
 import { checkWorldControls } from './world-controls.mjs';
 import { checkBoundaryControls } from './boundary-controls.mjs';
+import { checkPortfolioControls } from './portfolio-controls.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const artifacts = path.join(root, 'artifacts');
@@ -226,6 +227,17 @@ try {
   await page.locator('#restore').click();
   console.log('PASS: desktop controls, inspector, actors, search strategies');
   await page.close();
+  const portfolio = await browser.newPage({
+    viewport: { width: 1440, height: 1000 },
+    reducedMotion: 'reduce',
+  });
+  portfolio.on('pageerror', (error) => errors.push(error.message));
+  portfolio.on('request', (request) => {
+    if (/^https?:/.test(request.url())) requests.push(request.url());
+  });
+  await portfolio.goto(pathToFileURL(path.join(root, 'index.html')).href);
+  await checkPortfolioControls(portfolio);
+  await portfolio.close();
   const mobile = await browser.newPage({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 1,
@@ -241,7 +253,15 @@ try {
   assert.ok(await mobile.locator('.worker-status').isVisible());
   assert.equal(await mobile.locator('#thread-mode').textContent(), '단일 스레드');
   assert.ok(await mobile.locator('#mean-speed').isVisible());
-  assert.ok(await mobile.locator('#order').isVisible());
+  assert.ok(await mobile.locator('#viewport #order').isVisible());
+  assert.ok(await mobile.locator('.viewport-hint-touch').isVisible());
+  assert.equal(await mobile.locator('.viewport-hint-desktop').isVisible(), false);
+  const alignmentReadout = await mobile.locator('.alignment-readout').boundingBox();
+  const transport = await mobile.locator('.transport').boundingBox();
+  assert.ok(
+    alignmentReadout.y + alignmentReadout.height <= transport.y,
+    'mobile alignment readout stays above the playback controls',
+  );
   assert.equal(
     await mobile.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     true,
@@ -298,6 +318,9 @@ try {
       'goal/predator parameters',
       'kd-tree live switch',
       'mobile inspector and single step',
+      'same-seed alignment trials preserve existing configuration and playback',
+      'direct observation, next-boid selection and live input draft',
+      '390px touch camera hints and alignment readout',
     ],
   };
   result.checks.push(

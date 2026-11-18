@@ -107,30 +107,62 @@ export class ControlPanel {
         this.sync();
         this.notify(`${preset.label} 규칙을 적용했습니다.`);
       });
+      for (const [trial, alignment] of [
+        ['off', 0],
+        ['on', DEFAULTS.alignment],
+      ]) {
+        on(document.querySelector(`button[data-alignment-trial="${trial}"]`), 'click', () => {
+          actions.replayWithAlignment(alignment);
+          const match = Object.entries(PRESETS).find(
+            ([, preset]) =>
+              settings.cohesion === preset.cohesion &&
+              settings.alignment === preset.alignment &&
+              settings.separation === preset.separation,
+          );
+          byId('preset').value = match?.[0] ?? 'custom';
+          byId('trial-feedback').textContent =
+            `정렬 ${settings.alignment.toFixed(2)} · 시드 ${actions.seed()} · 0초부터 다시 시작했습니다.`;
+        });
+      }
       on(byId('play-pause'), 'click', () => actions.togglePause());
       on(byId('restart'), 'click', () => {
         actions.restart();
         this.notify('같은 초기 배치로 다시 시작합니다.');
       });
       on(byId('single-step'), 'click', () => actions.singleStep());
-      on(byId('inspect-toggle'), 'click', () => {
+      const toggleInspection = () => {
         actions.configure({ inspect: !settings.inspect });
         this.sync();
-      });
-      on(byId('selected-boid'), 'change', (event) => {
-        const value = event.target.valueAsNumber;
+      };
+      on(byId('inspect-toggle'), 'click', toggleInspection);
+      on(byId('observe-boid'), 'click', toggleInspection);
+      const selectedBoid = byId('selected-boid');
+      const syncSelection = () => {
+        selectedBoid.value = actions.selected() + 1;
+      };
+      const commitSelection = () => {
+        const value = selectedBoid.valueAsNumber;
         if (!Number.isInteger(value) || value < 1 || value > settings.count) {
           this.notify(`1~${settings.count} 사이의 개체 번호를 입력하세요.`);
-          event.target.value = actions.selected() + 1;
-          return;
+        } else if (!settings.inspect || value - 1 !== actions.selected()) {
+          actions.select(value - 1);
         }
-        actions.select(value - 1);
-        this.sync();
+        syncSelection();
+      };
+      on(selectedBoid, 'change', commitSelection);
+      on(selectedBoid, 'blur', syncSelection);
+      on(selectedBoid, 'keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          commitSelection();
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          syncSelection();
+        }
       });
-      on(byId('next-boid'), 'click', () => {
-        actions.select((actions.selected() + 1) % settings.count);
-        this.sync();
-      });
+      const selectNextBoid = () => actions.select((actions.selected() + 1) % settings.count);
+      on(byId('next-boid'), 'click', selectNextBoid);
+      on(byId('inspect-next'), 'click', selectNextBoid);
       on(byId('color-mode'), 'change', (event) => {
         actions.configure({ colorMode: event.target.value });
         this.sync();
@@ -270,7 +302,7 @@ export class ControlPanel {
       on(fullscreen, 'click', async () => {
         try {
           if (document.fullscreenElement) await document.exitFullscreen();
-          else await byId('viewport').requestFullscreen();
+          else await byId('observation-stage').requestFullscreen();
         } catch {
           this.notify('이 브라우저에서는 전체 화면을 사용할 수 없습니다.');
         }
@@ -338,11 +370,15 @@ export class ControlPanel {
     byId('auto-rotate').setAttribute('aria-pressed', String(this.settings.autoRotate));
     byId('predator-legend').hidden = !this.settings.predator;
     this.syncGoal();
-    byId('inspect-toggle').setAttribute('aria-pressed', String(this.settings.inspect));
+    for (const id of ['inspect-toggle', 'observe-boid'])
+      byId(id).setAttribute('aria-pressed', String(this.settings.inspect));
     byId('inspection-card').hidden = !this.settings.inspect;
-    byId('selected-boid').max = this.settings.count;
-    byId('selected-boid').value = this.actions.selected() + 1;
-    byId('seed').value = this.actions.seed();
+    const selectedBoid = byId('selected-boid');
+    selectedBoid.max = this.settings.count;
+    if (document.activeElement !== selectedBoid) selectedBoid.value = this.actions.selected() + 1;
+    const seed = this.actions.seed();
+    byId('seed').value = seed;
+    byId('trial-seed').textContent = seed;
     byId('color-mode').value = this.settings.colorMode;
     byId('search-type').value = this.settings.searchType;
     byId('color-legend').hidden = this.settings.colorMode === 'natural';
@@ -454,13 +490,14 @@ export class ControlPanel {
       byId(`force-${key}`).textContent = Math.hypot(...info[key]).toFixed(2);
     byId('inspected-perception').textContent =
       `${simulation.settings.perception}u · ${simulation.settings.fieldOfView}°`;
-    byId('selected-boid').value = info.index + 1;
   }
 
   updateMetrics(simulation, fps, stepMs) {
-    const seconds = Math.floor(simulation.time);
+    const elapsedTenths = Math.round(simulation.time * 10);
+    const minutes = Math.floor(elapsedTenths / 600);
+    const seconds = Math.floor((elapsedTenths % 600) / 10);
     byId('timecode').textContent =
-      `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+      `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${elapsedTenths % 10}`;
     byId('fps').textContent = Math.round(fps);
     byId('step-ms').textContent = stepMs.toFixed(2);
     const workerCount = simulation.metrics.workerThreadCount;

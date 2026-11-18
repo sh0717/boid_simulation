@@ -75,6 +75,7 @@ export class ApplicationController {
   createActions() {
     return {
       restart: (seed) => this.restart(seed),
+      replayWithAlignment: (alignment) => this.replayWithAlignment(alignment),
       configure: (patch) => this.configure(patch),
       select: (index) => this.select(index),
       bounds: () => this.simulation.bounds,
@@ -142,6 +143,11 @@ export class ApplicationController {
     this.stepMs = 0;
     this.panel?.updateMetrics(simulation, this.fps, this.stepMs);
     this.panel?.sync();
+  }
+
+  replayWithAlignment(alignment) {
+    this.configure({ alignment });
+    this.restart();
   }
 
   select(index) {

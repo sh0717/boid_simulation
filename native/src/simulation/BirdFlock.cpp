@@ -82,7 +82,10 @@ void FBirdFlock::RebuildNeighborSearch(const FFlockContext& Context)
 void FBirdFlock::UpdateBirdInspection(int BirdIndex, const FFlockContext& Context)
 {
 	RebuildNeighborSearch(Context);
-	EvaluateFlocking(Context, CreateNeighborhoodQuery(Context.Config), BirdIndex, true);
+	const FNeighborhoodQuery Query = CreateNeighborhoodQuery(Context.Config);
+	const FFlockingAccumulator Accumulator = CollectNeighborhood(Query, BirdIndex, true);
+	const FFlockingForces Forces = CalculateFlockingForces(Context, BirdIndex, Accumulator);
+	PublishBirdInspection(Accumulator, Forces);
 }
 
 void FBirdFlock::RefreshNeighborhoodCounts(const FFlockContext& Context)
@@ -92,8 +95,8 @@ void FBirdFlock::RefreshNeighborhoodCounts(const FFlockContext& Context)
 
 	for (int BirdIndex = 0; BirdIndex < Context.ActiveBirdCount; ++BirdIndex)
 	{
-		const FFlockingResult Result = EvaluateFlocking(Context, Query, BirdIndex);
-		NeighborCounts[BirdIndex] = static_cast<std::uint16_t>(Result.VisibleNeighborCount);
+		const FFlockingAccumulator Accumulator = CollectNeighborhood(Query, BirdIndex, false);
+		NeighborCounts[BirdIndex] = static_cast<std::uint16_t>(Accumulator.VisibleNeighborCount);
 	}
 }
 
@@ -220,22 +223,12 @@ FBirdFlock::FNeighborhoodQuery FBirdFlock::CreateNeighborhoodQuery(const FSimula
 	return {Config.PerceptionRadius, Config.PerceptionRadius * Config.PerceptionRadius, std::cos(Config.FieldOfViewDegrees * std::numbers::pi / FullFieldOfViewDegrees), Config.FieldOfViewDegrees < FullFieldOfViewDegrees, Config.MaximumNeighborCount};
 }
 
-FFlockingResult FBirdFlock::EvaluateFlocking(const FFlockContext& Context, const FNeighborhoodQuery& Query, int BirdIndex, bool bWriteInspection)
+FFlockingResult FBirdFlock::EvaluateFlocking(const FFlockContext& Context, const FNeighborhoodQuery& Query, int BirdIndex)
 {
-	const FFlockingAccumulator Accumulator = CollectNeighborhood(Query, BirdIndex, bWriteInspection);
+	const FFlockingAccumulator Accumulator = CollectNeighborhood(Query, BirdIndex, false);
 	const FFlockingForces Forces = CalculateFlockingForces(Context, BirdIndex, Accumulator);
 
-	FFlockingResult Result;
-	Result.Force = (Forces.Separation + Forces.Cohesion) + Forces.Alignment;
-	Result.DistanceCheckCount = Accumulator.DistanceCheckCount;
-	Result.VisibleNeighborCount = Accumulator.VisibleNeighborCount;
-
-	if (bWriteInspection)
-	{
-		PublishBirdInspection(Accumulator, Forces);
-	}
-
-	return Result;
+	return {(Forces.Separation + Forces.Cohesion) + Forces.Alignment, Accumulator.DistanceCheckCount, Accumulator.VisibleNeighborCount};
 }
 
 FBirdFlock::FFlockingAccumulator FBirdFlock::CollectNeighborhood(const FNeighborhoodQuery& Query, int BirdIndex, bool bWriteInspection)

@@ -2,7 +2,7 @@
   "compiler": "Emscripten 4.0.23",
   "standard": "C++20",
   "abi": 1,
-  "bytes": 34291,
-  "sourceSha256": "dca94d341b4dc337958f48fb3b22e5be31f85255a04c5eb6e858532f39eec075",
-  "wasmSha256": "2a3e07bae0ee8f6d9af51b9342b53b13d2e1ce92142e5ea5558605bb119c9e3d"
+  "bytes": 34559,
+  "sourceSha256": "7cff4ca52a0cc33d18250b857ff31b5038c9c825e93df501f4427c4412654598",
+  "wasmSha256": "d1a58ef50de72d212b3eff752860fae351161de091ad3491ad769e505c047dee"
 }
