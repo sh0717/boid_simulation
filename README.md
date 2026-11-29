@@ -3,6 +3,10 @@
 분리·정렬·응집 규칙으로 3차원 군집 운동을 구현한 시뮬레이션입니다.
 **C++20 / WebAssembly / Three.js / Electron**을 사용합니다.
 
+**[Windows x64 포터블 EXE 다운로드](https://github.com/sh0717/boid_simulation/releases/download/v1.0.2/Murmuration-Boids-Lab-1.0.2-win-x64.exe)**
+
+다운로드한 EXE를 실행하면 설치 없이 체험할 수 있습니다. [릴리스 및 체크섬](https://github.com/sh0717/boid_simulation/releases/tag/v1.0.2)
+
 ![군집 시뮬레이션 화면](docs/images/boids-overview.png)
 
 ## 주요 기능
